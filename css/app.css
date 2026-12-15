@@ -184,18 +184,18 @@ textarea { resize: vertical; }
 /* =========================================================
    5. Центральное поле — персонажи
    ========================================================= */
-.board-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 12px; padding: 8px 4px; }
+.board-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; padding: 4px; }
 .token {
   position: relative;
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 14px 6px 10px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 6px 4px; border-radius: 16px;
   font: inherit; color: var(--text);
   background: rgba(255, 255, 255, .03); border: 2px solid transparent;
   transition: background .15s, transform .15s;
 }
 .token:hover { background: rgba(255, 255, 255, .08); }
 .token:focus-visible { background: rgba(255, 255, 255, .08); }
-.avatar-wrap { position: relative; width: 78px; height: 78px; border-radius: 12px; transition: box-shadow .2s; }
+.avatar-wrap { position: relative; width: 54.6px; height: 54.6px; border-radius: 12px; transition: box-shadow .2s; }
 .avatar {
   width: 100%; height: 100%; border-radius: 12px;
   background: linear-gradient(160deg, color-mix(in srgb, var(--c) 82%, #fff) 0%, var(--c) 45%, color-mix(in srgb, var(--c) 80%, #000) 100%);
@@ -211,6 +211,7 @@ textarea { resize: vertical; }
 .name { font-size: 13px; font-weight: 600; text-align: center; }
 
 .role-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 22px; }
+.role-badges:empty { display: none; }
 .rb { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--rc); box-shadow: 0 2px 4px rgba(0, 0, 0, .45); }
 
 /* Оценка: цветное кольцо + подсветка + значок */
@@ -345,10 +346,15 @@ body.is-dragging .tip { display: none; }
 @media (max-width: 620px) {
   .app { padding: 10px; gap: 10px; }
   .brand h1 { font-size: 18px; }
-  .board-grid { gap: 12px 6px; }
-  .token { min-width: 0; padding-inline: 3px; }
+  .brand .logo { display: none; }
+  .topbar .actions { gap: 4px; }
+  .topbar .actions .btn { padding: 5px 7px; font-size: 12px; }
+  .layout > .board { padding: 8px; }
+  .board-grid { gap: 5px 6px; }
+  .token { min-width: 0; gap: 2px; padding: 2px 2px 3px; }
+  .token .name { font-size: 12px; line-height: 1.15; }
   .token .name, .token .player { overflow-wrap: anywhere; }
-  .avatar-wrap { width: 62px; height: 62px; }
+  .avatar-wrap { width: 43.4px; height: 43.4px; }
   .role-card { width: 82px; }
   .role-icon { width: 38px; height: 38px; font-size: 22px; }
   .corpse { grid-template-columns: 1fr; }
@@ -538,7 +544,9 @@ body.exporting .filters, body.exporting .add-token { display: none; }
   .voice-bar { position: sticky; top: 0; z-index: 40; }
 }
 @media (max-width: 620px) {
-  .topbar { gap: 8px; }
+  .topbar { gap: 6px; }
+  .board .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; gap: 4px; margin-bottom: 4px; padding: 3px; }
+  .board .filter { flex: 0 0 auto; padding: 4px 8px; white-space: nowrap; }
   .actions, .boards { width: 100%; }
   .boards select { flex: 1; max-width: none; }
   .voice-form { flex-wrap: wrap; }
@@ -580,4 +588,20 @@ body.exporting .filters, body.exporting .add-token { display: none; }
 
 @media (max-width: 960px) {
   .layout > .board { grid-row: 1; }
+}
+
+@media (max-width: 360px) {
+  .app { padding-block-start: 4px; gap: 6px; }
+  .layout > .board { padding-block-start: 5px; }
+  .brand, .board > .panel-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .topbar .actions .btn { padding-inline: 5px; font-size: 11px; }
+  .board-grid { row-gap: 2px; }
+  .board-grid .state-bar { position: absolute; bottom: 1px; height: 2px; }
+  .token .name { font-size: 11px; }
 }
