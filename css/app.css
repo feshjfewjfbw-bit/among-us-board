@@ -184,7 +184,7 @@ textarea { resize: vertical; }
 /* =========================================================
    5. Центральное поле — персонажи
    ========================================================= */
-.board-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 12px; padding: 8px 4px; }
+.board-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 12px; padding: 8px 4px; }
 .token {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -209,7 +209,7 @@ textarea { resize: vertical; }
 }
 .add-token { cursor: pointer; }
 .name { font-size: 13px; font-weight: 600; text-align: center; }
-.corpse-line { font-size: 11px; color: #ffb3c2; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .role-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 22px; }
 .rb { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--rc); box-shadow: 0 2px 4px rgba(0, 0, 0, .45); }
 
@@ -280,7 +280,7 @@ body.is-dragging .tip { display: none; }
    7. Модальные окна и уведомления
    ========================================================= */
 .modal-card {
-  position: relative; width: min(540px, calc(100% - 24px)); max-height: 92vh; overflow: auto;
+  position: fixed; inset: 0; margin: auto; width: min(540px, calc(100% - 24px)); max-height: 92vh; overflow: auto;
   padding: 20px; border-radius: 20px; color: var(--text);
   background: #121937; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
 }
@@ -334,7 +334,6 @@ body.is-dragging .tip { display: none; }
    ========================================================= */
 @media (max-width: 1180px) {
   .layout { grid-template-columns: 220px minmax(0, 1fr) 260px; }
-  .board-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
   /* На мобильных: зоны идут друг под другом, панель профессий «прилипает» к верху */
@@ -346,7 +345,9 @@ body.is-dragging .tip { display: none; }
 @media (max-width: 620px) {
   .app { padding: 10px; gap: 10px; }
   .brand h1 { font-size: 18px; }
-  .board-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; }
+  .board-grid { gap: 12px 6px; }
+  .token { min-width: 0; padding-inline: 3px; }
+  .token .name, .token .player { overflow-wrap: anywhere; }
   .avatar-wrap { width: 62px; height: 62px; }
   .role-card { width: 82px; }
   .role-icon { width: 38px; height: 38px; font-size: 22px; }
@@ -559,4 +560,24 @@ body.exporting .filters, body.exporting .add-token { display: none; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   .mic.on { outline: 3px solid #ff4d7a; outline-offset: 3px; }
   .role-card:hover, .drop-hover { transform: none; }
+}
+
+/* Правая колонка профессий и дополнительные инструменты */
+.professions { min-width: 0; }
+.professions .roles-tools { flex-direction: column; align-items: stretch; }
+.professions .roles-tools input[type=search] { width: 100%; }
+.professions .tabs { flex-wrap: wrap; }
+.professions .roles-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.professions .role-card { width: auto; min-width: 0; }
+.professions .role-name { overflow-wrap: anywhere; }
+.profession-counts { margin-top: 12px; }
+.profession-counts summary, .extra-tools summary { cursor: pointer; }
+.extra-tools .timer { display: inline-flex; margin-top: 12px; }
+.extra-tools .voice-bar { position: static; padding: 10px 0 0; }
+.board-grid .avatar-wrap { max-width: 100%; height: auto; aspect-ratio: 1; }
+.board-grid .avatar { position: absolute; inset: 0; }
+.dead-label { color: #ffb3c2; font-size: 11px; }
+
+@media (max-width: 960px) {
+  .layout > .board { grid-row: 1; }
 }
