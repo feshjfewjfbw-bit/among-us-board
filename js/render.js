@@ -4,8 +4,8 @@
    с тем же data-focus-key — иначе клавиатурная навигация
    сбрасывалась бы после каждого действия.
    ======================================================= */
-import { COLORS, COLOR_MAP, RATINGS, TEAMS, FILTERS } from './data.js';
-import { $, $$, esc, S, store, view, getRole, teamOf, matchesFilter, impostorBalance } from './app.js';
+import { COLORS, COLOR_MAP, RATINGS, TEAMS, FILTERS, isExcludedProfession } from './data.js';
+import { $, $$, esc, S, store, view, getRole, teamOf, matchesFilter } from './app.js';
 
 const focusKey = () => document.activeElement?.closest?.('[data-focus-key]')?.dataset.focusKey;
 function restoreFocus(key) {
@@ -16,15 +16,15 @@ function restoreFocus(key) {
 
 export function renderAll() {
   const key = focusKey();
+  const { scrollX, scrollY } = window;
   renderBoards();
   renderRoles();
   renderRatings();
   renderFilters();
   renderBoard();
-  renderSummary();
   renderCounts();
-  renderHistory();
   restoreFocus(key);
+  if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
 }
 
 /* ---------- Переключатель досок + кнопки undo/redo ---------- */
@@ -49,7 +49,7 @@ export function renderRoles() {
   const q = norm(view.roleQuery.trim());
   const holders = (id) => st.tokens.filter(t => t.roles.includes(id)).length;
   const list = st.roles.filter(r =>
-    (!view.roleTeam || teamOf(r) === view.roleTeam) && (!q || norm(r.name).includes(q)));
+    !isExcludedProfession(r) && (!view.roleTeam || teamOf(r) === view.roleTeam) && (!q || norm(r.name).includes(q)));
 
   $$('#roleTabs [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.team === view.roleTeam)));
 
@@ -122,15 +122,6 @@ function renderFilters() {
 /* ---------- Всплывающая карточка при наведении ---------- */
 function tipHTML(t) {
   const lines = [];
-  if (t.dead) {
-    const f = t.corpse;
-    lines.push('<b>💀 Описание трупа</b>');
-    if (f.where)  lines.push(`📍 Где: ${esc(f.where)}`);
-    if (f.killer) lines.push(`🔪 От кого: ${esc(f.killer)}`);
-    if (f.nearby) lines.push(`👀 Рядом: ${esc(f.nearby)}`);
-    if (f.finder) lines.push(`🔦 Нашёл: ${esc(f.finder)}`);
-    if (!f.where && !f.killer && !f.nearby && !f.finder) lines.push('<span class="muted">Не заполнено</span>');
-  }
   if (t.rating) lines.push(`${RATINGS[t.rating].symbol} ${esc(t.ratingLabel || RATINGS[t.rating].title)}`);
   if (t.roles.length) lines.push('🎭 ' + t.roles.map(getRole).filter(Boolean).map(r => esc(r.name)).join(', '));
   if (t.note) lines.push('📝 ' + esc(t.note));
@@ -140,7 +131,14 @@ function tipHTML(t) {
 /* ---------- Центральное поле персонажей ---------- */
 export function renderBoard() {
   const st = S();
-  $('#board').innerHTML = st.tokens.map((t, i) => {
+  const remaining = [...st.tokens];
+  const baseSlots = COLORS.map(({ key }) => {
+    const index = remaining.findIndex(t => t.color === key);
+    return index === -1 ? null : remaining.splice(index, 1)[0];
+  });
+  const slots = [...baseSlots, ...remaining];
+  $('#board').innerHTML = slots.map(t => {
+    if (!t) return '<div class="color-slot" aria-hidden="true"></div>';
     const c = COLOR_MAP[t.color];
     const R = t.rating ? RATINGS[t.rating] : null;
     const roles = t.roles.map(getRole).filter(Boolean);
@@ -150,7 +148,7 @@ export function renderBoard() {
     const dim = view.filter && !matchesFilter(t) ? 'dim' : '';
     const label = [
       c.name + (t.player ? `, ${t.player}` : ''),
-      t.dead ? 'выбыл' : null,
+      t.dead ? 'умер' : null,
       roles.length ? 'роли: ' + roles.map(r => r.name).join(', ') : 'без роли',
       R ? `оценка: ${t.ratingLabel}` : null,
       t.note ? `заметка: ${t.note}` : null,
@@ -160,7 +158,6 @@ export function renderBoard() {
            role="button" tabindex="0" draggable="true" data-drag-type="token" data-drag-id="${t.id}"
            data-drop="token" data-id="${t.id}" data-token-id="${t.id}" data-focus-key="token:${t.id}"
            style="--c:${c.hex}" aria-label="${esc(label)}">
-        ${i < 9 ? `<span class="hotkey" aria-hidden="true">${i + 1}</span>` : ''}
         <div class="avatar-wrap">
           <div class="avatar"></div>
           ${t.dead ? '<span class="skull" aria-hidden="true">💀</span>' : ''}
@@ -169,49 +166,17 @@ export function renderBoard() {
         </div>
         <div class="name">${esc(c.name)}</div>
         ${t.player ? `<div class="player">${esc(t.player)}</div>` : ''}
-        ${t.dead && t.corpse.where ? `<div class="corpse-line">📍 ${esc(t.corpse.where)}</div>` : ''}
+        ${t.dead ? '<div class="dead-label">Умер</div>' : ''}
         <div class="role-badges" aria-hidden="true">${badges}</div>
         <span class="state-bar" aria-hidden="true"></span>
         ${tipHTML(t)}
       </div>`;
-  }).join('') + `
-    <button class="token add-token" id="addToken" type="button" data-focus-key="addToken">
-      <div class="avatar-wrap"><div class="avatar add" aria-hidden="true">＋</div></div>
-      <div class="name">Добавить</div>
-    </button>`;
-}
-
-/* ---------- Правая панель: сводка и цвета ---------- */
-function renderSummary() {
-  const st = S();
-  const total = st.tokens.length;
-  const dead = st.tokens.filter(t => t.dead).length;
-  const noRole = st.tokens.filter(t => !t.roles.length).length;
-  const sus = st.tokens.filter(t => t.rating === 'bad' && !t.dead).length;
-  const { assigned, expected } = impostorBalance();
-  $('#summary').innerHTML = `
-    <div class="sum"><b>${total - dead}</b><span>живых</span></div>
-    <div class="sum"><b>${dead}</b><span>выбыло</span></div>
-    <div class="sum"><b>${noRole}</b><span>без роли</span></div>
-    <div class="sum"><b>${sus}</b><span>подозр.</span></div>
-    <div class="sum wide ${expected != null && assigned > expected ? 'warn-bg' : ''}"
-         title="Назначено предателей / по счётчику профессий">
-      <b>🔪 ${assigned}${expected != null ? ` / ${expected}` : ''}</b><span>предателей найдено</span></div>`;
-  $('#colorStats').innerHTML = COLORS.map(c => {
-    const list = st.tokens.filter(t => t.color === c.key);
-    const alive = list.filter(t => !t.dead).length;
-    return `<li class="${list.length ? '' : 'zero'}">
-      <span class="dot" style="--c:${c.hex}" aria-hidden="true"></span>
-      <span class="cs-name">${c.name}</span>
-      ${list.length > 1 || alive < list.length ? `<span class="cs-sub">${alive} жив.</span>` : ''}
-      <span class="cs-num">×${list.length}</span>
-    </li>`;
   }).join('');
 }
 
 /* ---------- Правая панель: счётчик профессий ---------- */
 export function renderCounts() {
-  $('#countList').innerHTML = S().counts.map(c => `
+  $('#countList').innerHTML = S().counts.filter(c => !isExcludedProfession(c)).map(c => `
     <li class="count-row" data-drop="countRow" data-id="${c.id}" data-drag-image aria-label="${esc(c.name || 'Профессия')}: ${c.count}">
       <span class="handle" role="button" tabindex="0" draggable="true" data-drag-type="count" data-drag-id="${c.id}"
             data-focus-key="handle:${c.id}" aria-label="Перетащить «${esc(c.name || 'строку')}»"
@@ -227,18 +192,6 @@ export function renderCounts() {
 
 export function updateCountTotal() {
   const st = S();
-  const sum = st.counts.reduce((a, c) => a + (Number(c.count) || 0), 0);
-  const onBoard = st.tokens.length;
-  $('#countTotal').innerHTML = `Итого: <b>${sum}</b>` + (sum !== onBoard
-    ? ` <span class="warn" title="Не совпадает с числом персонажей на доске">≠ ${onBoard}</span>` : ' ✓');
-}
-
-/* ---------- История ---------- */
-function renderHistory() {
-  const items = store.history.past.slice(-30).reverse();
-  const time = (t) => new Date(t).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
-  $('#historyList').innerHTML = items.map((h, i) => `
-    <li><time>${time(h.time)}</time> <span>${esc(h.label)}</span>
-      ${i === 0 ? '<button type="button" class="link-btn" data-undo aria-label="Отменить последнее действие">↶</button>' : ''}</li>`).join('')
-    || '<li class="muted">Пока пусто — действия появятся здесь</li>';
+  const sum = st.counts.filter(c => !isExcludedProfession(c)).reduce((a, c) => a + (Number(c.count) || 0), 0);
+  $('#countTotal').textContent = `Итого: ${sum}`;
 }

@@ -2,7 +2,7 @@
    Модальные окна на нативном <dialog>:
    ловушка фокуса, Esc и возврат фокуса — встроены в браузер.
    ======================================================= */
-import { COLORS, COLOR_MAP, RATINGS, TEAMS, CUSTOM_PALETTE, STATS_KEY } from './data.js';
+import { COLORS, COLOR_MAP, RATINGS, TEAMS, CUSTOM_PALETTE, STATS_KEY, isExcludedProfession } from './data.js';
 import {
   $, $$, esc, S, store, toast, commit, getToken, getRole, teamOf, uid, newToken, tokenLabel,
   attachRole, detachRole, applyRating, setDead, setCloseModalHook,
@@ -14,6 +14,7 @@ let returnFocus = null;
 
 export function openModal(html, mount) {
   const d = dlg();
+  const { scrollX, scrollY } = window;
   if (!d.open) returnFocus = document.activeElement;
   // Подменяем тело на новый узел, чтобы не накапливать обработчики событий
   const old = $('#modalBody');
@@ -22,14 +23,18 @@ export function openModal(html, mount) {
   fresh.innerHTML = html;
   if (!d.open) d.showModal();
   mount?.(fresh);
-  // Фокус: на первое поле с autofocus, иначе на первый интерактивный элемент тела
-  const af = fresh.querySelector('[autofocus]') || fresh.querySelector('button, input, select, textarea');
-  af?.focus();
+  const target = fresh.querySelector('[autofocus]') || d.querySelector('.modal-close');
+  target.focus({ preventScroll: true });
+  if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
 }
 
 export function closeModal() {
   const d = dlg();
-  if (d.open) d.close();
+  if (!d.open) return;
+  const { scrollX, scrollY } = window;
+  d.close();
+  resetModal();
+  if (window.scrollX !== scrollX || window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY);
 }
 setCloseModalHook(closeModal);
 
@@ -39,33 +44,33 @@ export function initModal() {
     // Клик по подложке (сам dialog, вне содержимого) или по [data-close]
     if (e.target === d || e.target.closest('[data-close]')) closeModal();
   });
-  d.addEventListener('close', () => {
-    // Событие close асинхронное: если окно уже открыли снова — ничего не трогаем
-    if (d.open) return;
-    $('#modalBody').innerHTML = '';
-    // Возвращаем фокус туда, откуда открыли (если узел пережил перерисовку — по data-focus-key)
-    const key = returnFocus?.dataset?.focusKey;
-    const el = key ? document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`) : returnFocus;
-    if (el?.isConnected) el.focus({ preventScroll: true });
-    returnFocus = null;
-  });
+  d.addEventListener('cancel', (e) => { e.preventDefault(); closeModal(); });
+  d.addEventListener('close', resetModal);
+}
+
+function resetModal() {
+  if (dlg().open) return;
+  $('#modalBody').innerHTML = '';
+  const key = returnFocus?.dataset?.focusKey;
+  const target = key ? document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`) : returnFocus;
+  if (target?.isConnected) target.focus({ preventScroll: true });
+  returnFocus = null;
 }
 
 /* =======================================================
-   Меню персонажа: имя, смерть, труп, оценка, роли, заметка
+   Меню персонажа: имя, статус, оценка, роли, заметка
    ======================================================= */
 export function openTokenMenu(id, { focus } = {}) {
   const tok = getToken(id);
   if (!tok) return;
   const c = COLOR_MAP[tok.color];
-  const f = tok.corpse;
 
   const roleTags = tok.roles.map(getRole).filter(Boolean).map(r =>
     `<span class="tag" style="--rc:${esc(r.color)}">${esc(r.icon)} ${esc(r.name)}
       <button type="button" data-unrole="${esc(r.id)}" aria-label="Открепить роль ${esc(r.name)}">×</button></span>`).join('')
     || '<span class="muted">Нет — перетащите роль на персонажа или выберите ниже</span>';
   const roleOptions = Object.values(TEAMS).map(T => {
-    const opts = S().roles.filter(r => teamOf(r) === T.key && !tok.roles.includes(r.id))
+    const opts = S().roles.filter(r => !isExcludedProfession(r) && teamOf(r) === T.key && !tok.roles.includes(r.id))
       .map(r => `<option value="${esc(r.id)}">${esc(r.icon)} ${esc(r.name)}</option>`).join('');
     return opts ? `<optgroup label="${T.name}">${opts}</optgroup>` : '';
   }).join('');
@@ -79,7 +84,7 @@ export function openTokenMenu(id, { focus } = {}) {
       <span class="dot big" style="--c:${c.hex}" aria-hidden="true"></span>
       <div>
         <h2 id="modalTitle">${esc(c.name)}</h2>
-        <span class="status ${tok.dead ? 'is-dead' : 'is-alive'}">${tok.dead ? '💀 Выбыл' : '❤️ Жив'}</span>
+        <span class="status ${tok.dead ? 'is-dead' : 'is-alive'}">${tok.dead ? '💀 Умер' : '❤️ Жив'}</span>
         ${tok.rating ? `<span class="muted"> · ${RATINGS[tok.rating].symbol} ${esc(tok.ratingLabel)}</span>` : ''}
       </div>
     </div>
@@ -91,13 +96,6 @@ export function openTokenMenu(id, { focus } = {}) {
         ? '<button type="button" class="btn" data-act="revive">↩ Снять статус смерти</button>'
         : '<button type="button" class="btn danger" data-act="die">💀 Умер</button>'}
     </div>
-    <fieldset class="corpse ${tok.dead ? '' : 'inactive'}">
-      <legend>Описание трупа</legend>
-      <label>Где умер<input data-corpse="where" value="${esc(f.where)}" placeholder="Электрика, медпункт…" ${focus === 'corpse' ? 'autofocus' : ''} /></label>
-      <label>От кого умер<input data-corpse="killer" value="${esc(f.killer)}" placeholder="Подозреваемый цвет" /></label>
-      <label>Кто был рядом<input data-corpse="nearby" value="${esc(f.nearby)}" placeholder="Цвета через запятую" /></label>
-      <label>Кто нашёл<input data-corpse="finder" value="${esc(f.finder)}" placeholder="Кто зарепортил" /></label>
-    </fieldset>
     <h3>Оценка</h3>
     <div class="rate-row" role="group" aria-label="Оценка">${rateBtns}</div>
     <h3>Роли</h3>
@@ -114,13 +112,10 @@ export function openTokenMenu(id, { focus } = {}) {
       <button type="button" class="btn primary" data-close>Готово</button>
     </div>`, (body) => {
     // Текстовые поля: пока печатают — черновик без истории; при уходе с поля — одна запись в истории
-    const fieldLabel = { where: 'место смерти', killer: 'убийца', nearby: 'кто рядом', finder: 'кто нашёл' };
     body.addEventListener('input', (e) => {
       const t = getToken(id);   // после undo объект мог смениться
       if (!t) return;
-      const key = e.target.dataset.corpse;
-      if (key) t.corpse[key] = e.target.value;
-      else if (e.target.matches('[data-note]')) t.note = e.target.value;
+      if (e.target.matches('[data-note]')) t.note = e.target.value;
       else if (e.target.matches('[data-player]')) t.player = e.target.value.trimStart();
       else return;
       store.saveDraft();
@@ -132,11 +127,10 @@ export function openTokenMenu(id, { focus } = {}) {
         const label = attachRole(t, e.target.value);
         if (label) commit(label);
         openTokenMenu(id);
-        $('#addRoleSel')?.focus();
+        $('#addRoleSel')?.focus({ preventScroll: true });
         return;
       }
-      if (e.target.dataset.corpse) commit(`${tokenLabel(t)}: ${fieldLabel[e.target.dataset.corpse]}`);
-      else if (e.target.matches('[data-note]')) commit(`📝 Заметка: ${tokenLabel(t)}`);
+      if (e.target.matches('[data-note]')) commit(`📝 Заметка: ${tokenLabel(t)}`);
       else if (e.target.matches('[data-player]')) { t.player = t.player.trim(); commit(`✍️ Имя: ${tokenLabel(t)}`); }
     });
     body.addEventListener('click', (e) => {
@@ -144,7 +138,11 @@ export function openTokenMenu(id, { focus } = {}) {
       const t = getToken(id);
       if (!b || !t) return;
       let label = null;
-      if (b.dataset.act === 'die') { label = setDead(t, true); commit(label); openTokenMenu(id, { focus: 'corpse' }); return; }
+      if (b.dataset.act === 'die') {
+        commit(setDead(t, true));
+        closeModal();
+        return;
+      }
       if (b.dataset.act === 'revive') { label = setDead(t, false); commit(label); openTokenMenu(id); return; }
       if (b.dataset.act === 'dictate') { document.dispatchEvent(new CustomEvent('dictate-note', { detail: { id } })); return; }
       if (b.dataset.act === 'remove') {
@@ -161,7 +159,7 @@ export function openTokenMenu(id, { focus } = {}) {
       if (label) commit(label);
       openTokenMenu(id);
       const sel = b.dataset.rate ? `[data-rate="${b.dataset.rate}"]` : '[data-addrole]';
-      body.ownerDocument.querySelector(`#modalBody ${sel}`)?.focus();
+      body.ownerDocument.querySelector(`#modalBody ${sel}`)?.focus({ preventScroll: true });
     });
   });
 }
@@ -256,7 +254,6 @@ export function openAddRole() {
 export function openAddToken() {
   openModal(`
     <h2 id="modalTitle">Добавить персонажа</h2>
-    <p class="muted">Цвета могут повторяться — сводка справа покажет, сколько раз цвет встречается на доске.</p>
     <div class="color-pick">
       ${COLORS.map(c => `<button type="button" data-color="${c.key}"><span class="dot" style="--c:${c.hex}" aria-hidden="true"></span>${c.name}</button>`).join('')}
     </div>`, (body) => {
@@ -277,7 +274,7 @@ export function openAddToken() {
 export function openNamesMode() {
   openModal(`
     <h2 id="modalTitle">✍️ Имена игроков</h2>
-    <p class="muted">Enter — следующий. Имена можно потом называть голосом: «Дима — предатель».</p>
+    <p class="muted">Enter — следующий. Имена можно потом называть голосом: «Дима — инженер».</p>
     <form class="names-list" id="namesForm">
       ${S().tokens.map((t, i) => `
         <label class="name-row">
