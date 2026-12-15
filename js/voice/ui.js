@@ -92,6 +92,7 @@ export function runActions(actions, source) {
 export function initVoice({ timer, onFilterChange }) {
   timerApi = timer;
   rerender = onFilterChange;
+  const tools = $('#extraTools');
   const ui = {
     mic: $('#micBtn'), form: $('#voiceForm'), input: $('#voiceInput'), lang: $('#voiceLang'),
     auto: $('#voiceAuto'), interim: $('#voiceInterim'), preview: $('#voicePreview'), bar: $('#voiceBar'),
@@ -204,6 +205,7 @@ export function initVoice({ timer, onFilterChange }) {
     const t = S().tokens.find(x => x.id === e.detail.id);
     if (!t) return;
     document.querySelector('#modal')?.close();
+    tools.open = true;
     noteTarget = t;
     ui.bar.classList.add('note-mode');
     ui.input.placeholder = `Заметка для: ${tokenLabel(t)} — говорите или печатайте, Enter — сохранить, Esc — отмена`;
@@ -213,7 +215,7 @@ export function initVoice({ timer, onFilterChange }) {
   });
 
   return {
-    toggleMic: () => (rec ? rec.toggle() : ui.input.focus()),
-    focusInput: () => { ui.input.focus(); ui.input.select(); },
+    toggleMic: () => { tools.open = true; if (rec) rec.toggle(); else ui.input.focus(); },
+    focusInput: () => { tools.open = true; ui.input.focus(); ui.input.select(); },
   };
 }
