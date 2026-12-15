@@ -22,10 +22,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="logo" aria-hidden="true">🛸</div>
-      <div>
-        <h1>Доска подозрений</h1>
-        <small>Планшет для партии Among Us · всё сохраняется автоматически</small>
-      </div>
+      <h1>Доска подозрений</h1>
     </div>
 
     <!-- Доски (партии) -->
@@ -40,15 +37,6 @@
     <div class="actions">
       <button class="icon-btn" id="btnUndo" type="button" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>↶</button>
       <button class="icon-btn" id="btnRedo" type="button" title="Повторить (Ctrl+Y)" aria-label="Повторить" disabled>↷</button>
-
-      <!-- Таймер -->
-      <div class="timer" id="timer" role="group" aria-label="Таймер">
-        <span class="timer-time" id="timerTime" aria-hidden="true">0:00</span>
-        <button class="mini-btn" type="button" data-timer="45" title="Обсуждение 45 с (T)">💬 45</button>
-        <button class="mini-btn" type="button" data-timer="120" title="Голосование 2 мин">🗳 2:00</button>
-        <button class="mini-btn" type="button" data-timer="pause" id="timerPause" aria-label="Пауза" title="Пауза / продолжить" hidden>⏸</button>
-        <button class="mini-btn" type="button" data-timer="stop" id="timerStop" aria-label="Остановить таймер" title="Стоп" hidden>■</button>
-      </div>
 
       <details class="menu" id="mainMenu">
         <summary class="btn ghost" title="Экспорт, импорт, статистика">☰ Ещё</summary>
@@ -69,85 +57,80 @@
     </div>
   </header>
 
-  <!-- ================= Голосовой / текстовый ввод ================= -->
-  <section class="panel voice-bar" id="voiceBar" aria-label="Голосовые и текстовые команды">
-    <button id="micBtn" class="mic" type="button" aria-pressed="false"
-            aria-label="Голосовой ввод (Ctrl+M)" title="Голосовой ввод · Ctrl+M">🎤</button>
-    <form id="voiceForm" class="voice-form" autocomplete="off">
-      <label class="sr-only" for="voiceInput">Команда для доски</label>
-      <input id="voiceInput" type="text" enterkeyhint="done"
-             placeholder="«Красный — предатель» · «Синий был в реакторе» · «Отмена»   ( / — фокус)" />
-      <label class="sr-only" for="voiceLang">Язык распознавания</label>
-      <select id="voiceLang" title="Язык распознавания">
-        <option value="ru-RU">RU</option>
-        <option value="en-US">EN</option>
-      </select>
-      <label class="auto" title="Сразу применять однозначные команды (роли, смерти, оценки). Заметки и сбросы всегда требуют подтверждения.">
-        <input type="checkbox" id="voiceAuto" /> авто
-      </label>
-      <button class="btn primary" type="submit">Применить</button>
-      <button class="icon-btn" type="button" id="voiceHelpBtn" aria-label="Примеры команд" title="Примеры команд">?</button>
-    </form>
-    <div class="voice-status">
-      <span id="voiceInterim" class="voice-interim" aria-hidden="true"></span>
-      <div id="voicePreview" class="voice-preview" aria-live="polite"></div>
-    </div>
-  </section>
-
-  <!-- ================= Роли ================= -->
-  <details class="panel roles-bar" id="rolesPanel" open>
-    <summary class="panel-title">
-      <span class="caret" aria-hidden="true">▾</span> Роли
-      <span class="hint">перетащите на персонажа · Enter — описание · Пробел — взять</span>
-    </summary>
-    <div class="roles-tools">
-      <label class="sr-only" for="roleSearch">Поиск роли</label>
-      <input type="search" id="roleSearch" placeholder="🔎 Поиск роли" />
-      <div class="tabs" role="tablist" aria-label="Тип ролей" id="roleTabs">
-        <button type="button" role="tab" data-team="" aria-selected="true">Все</button>
-        <button type="button" role="tab" data-team="crew" aria-selected="false">Экипаж</button>
-        <button type="button" role="tab" data-team="impostor" aria-selected="false">Предатели</button>
-        <button type="button" role="tab" data-team="neutral" aria-selected="false">Нейтралы</button>
-      </div>
-    </div>
-    <div class="roles-list" id="roles"></div>
-  </details>
-
   <main class="layout">
     <!-- Слева: оценки -->
     <aside class="panel ratings" id="ratings" aria-label="Оценки"></aside>
 
     <!-- По центру: персонажи -->
     <section class="panel board" aria-labelledby="boardTitle">
-      <div class="panel-title" id="boardTitle">Экипаж <span class="hint">клик — меню · 1–9 — выбрать · перетащите на другого — поменять местами</span></div>
+      <h2 class="panel-title" id="boardTitle">Экипаж</h2>
       <div class="filters" id="filters" role="group" aria-label="Фильтр персонажей"></div>
       <div class="board-grid" id="board" tabindex="-1"></div>
+      <button class="btn ghost" id="addToken" type="button">+ Добавить игрока</button>
     </section>
 
-    <!-- Справа: статистика и история -->
-    <aside class="panel stats" aria-label="Статистика">
-      <div class="panel-title">Сводка</div>
-      <div class="summary" id="summary"></div>
-      <ul class="color-stats" id="colorStats"></ul>
-
-      <div class="panel-title">Всего персонажей по профессии <span class="hint">⠿ — тянуть</span></div>
-      <ul class="count-list" id="countList"></ul>
-      <div class="count-foot">
-        <button class="btn ghost" id="btnAddCount" type="button">+ Строка</button>
-        <span id="countTotal"></span>
+    <aside class="panel professions" aria-labelledby="professionTitle">
+      <h2 class="panel-title" id="professionTitle">Профессии</h2>
+      <div class="roles-tools">
+        <label class="sr-only" for="roleSearch">Поиск роли</label>
+        <input type="search" id="roleSearch" placeholder="🔎 Поиск роли" />
+        <div class="tabs" role="tablist" aria-label="Тип ролей" id="roleTabs">
+          <button type="button" role="tab" data-team="" aria-selected="true">Все</button>
+          <button type="button" role="tab" data-team="crew" aria-selected="false">Экипаж</button>
+          <button type="button" role="tab" data-team="impostor" aria-selected="false">Предатели</button>
+          <button type="button" role="tab" data-team="neutral" aria-selected="false">Нейтралы</button>
+        </div>
       </div>
-
-      <details class="history" id="historyPanel" open>
-        <summary class="panel-title">История <span class="hint">Ctrl+Z / Ctrl+Y</span></summary>
-        <ol class="history-list" id="historyList"></ol>
+      <div class="roles-list" id="roles"></div>
+      <details class="profession-counts">
+        <summary>Количество по профессиям</summary>
+        <ul class="count-list" id="countList"></ul>
+        <div class="count-foot">
+          <button class="btn ghost" id="btnAddCount" type="button">+ Строка</button>
+          <span id="countTotal"></span>
+        </div>
       </details>
     </aside>
   </main>
+
+  <details class="panel extra-tools" id="extraTools">
+    <summary>Команды и таймер</summary>
+    <div class="timer" id="timer" role="group" aria-label="Таймер">
+      <span class="timer-time" id="timerTime" aria-hidden="true">0:00</span>
+      <button class="mini-btn" type="button" data-timer="45" title="Обсуждение 45 с (T)">💬 45</button>
+      <button class="mini-btn" type="button" data-timer="120" title="Голосование 2 мин">🗳 2:00</button>
+      <button class="mini-btn" type="button" data-timer="pause" id="timerPause" aria-label="Пауза" title="Пауза / продолжить" hidden>⏸</button>
+      <button class="mini-btn" type="button" data-timer="stop" id="timerStop" aria-label="Остановить таймер" title="Стоп" hidden>■</button>
+    </div>
+    <section class="voice-bar" id="voiceBar" aria-label="Голосовые и текстовые команды">
+      <button id="micBtn" class="mic" type="button" aria-pressed="false"
+              aria-label="Голосовой ввод (Ctrl+M)" title="Голосовой ввод · Ctrl+M">🎤</button>
+      <form id="voiceForm" class="voice-form" autocomplete="off">
+        <label class="sr-only" for="voiceInput">Команда для доски</label>
+        <input id="voiceInput" type="text" enterkeyhint="done"
+               placeholder="«Красный — инженер» · «Синий был в реакторе» · «Отмена»   ( / — фокус)" />
+        <label class="sr-only" for="voiceLang">Язык распознавания</label>
+        <select id="voiceLang" title="Язык распознавания">
+          <option value="ru-RU">RU</option>
+          <option value="en-US">EN</option>
+        </select>
+        <label class="auto" title="Сразу применять однозначные команды (роли, смерти, оценки). Заметки и сбросы всегда требуют подтверждения.">
+          <input type="checkbox" id="voiceAuto" /> авто
+        </label>
+        <button class="btn primary" type="submit">Применить</button>
+        <button class="icon-btn" type="button" id="voiceHelpBtn" aria-label="Примеры команд" title="Примеры команд">?</button>
+      </form>
+      <div class="voice-status">
+        <span id="voiceInterim" class="voice-interim" aria-hidden="true"></span>
+        <div id="voicePreview" class="voice-preview" aria-live="polite"></div>
+      </div>
+    </section>
+  </details>
 </div>
 
 <!-- Модальное окно: нативный <dialog> даёт ловушку фокуса, Esc и возврат фокуса -->
 <dialog class="modal-card" id="modal" aria-labelledby="modalTitle">
-  <button class="modal-close" type="button" data-close aria-label="Закрыть">×</button>
+  <button class="modal-close" type="button" autofocus data-close aria-label="Закрыть">×</button>
   <div id="modalBody"></div>
 </dialog>
 

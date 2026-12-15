@@ -5,11 +5,11 @@
 import { RATINGS, FILTERS } from './data.js';
 import {
   $, $$, S, store, view, toast, announce, commit, undo, redo, setRenderer,
-  getToken, tokenLabel, applyRating, setDead, swapTokens, attachRole,
+  getToken, tokenLabel, applyRating, setDead, attachRole,
   attachRoleFromCount, moveCount, clearMarks, uid,
 } from './app.js';
 import { defaultState } from './store.js';
-import { renderAll, renderRoles, renderCounts, updateCountTotal } from './render.js';
+import { renderAll, renderRoles, updateCountTotal } from './render.js';
 import { initDnd } from './dnd.js';
 import {
   initModal, openModal, closeModal, openTokenMenu, openRoleInfo, openAddRole, openAddToken,
@@ -25,7 +25,7 @@ initModal();
 function canDrop(p, target) {
   if (!p || !target) return false;
   switch (target.dataset.drop) {
-    case 'token':    return ['role', 'rating', 'token', 'count'].includes(p.type) && !(p.type === 'token' && p.id === target.dataset.id);
+    case 'token':    return ['role', 'rating', 'count'].includes(p.type);
     case 'rating':   return p.type === 'token';
     case 'countRow': return p.type === 'count' && p.id !== target.dataset.id;
     default:         return false;
@@ -40,7 +40,6 @@ function onDrop(p, target) {
     if (!tok) return;
     if (p.type === 'role') label = attachRole(tok, p.id);
     else if (p.type === 'rating') label = applyRating(tok, p.id);
-    else if (p.type === 'token') label = swapTokens(p.id, tok.id);
     else if (p.type === 'count') label = attachRoleFromCount(tok, p.id);
   } else if (kind === 'rating') {
     const tok = getToken(p.id);
@@ -129,10 +128,10 @@ $('#filters').addEventListener('click', (e) => {
   renderAll();
 });
 
+$('#addToken').addEventListener('click', openAddToken);
 const boardEl = $('#board');
 boardEl.addEventListener('click', (e) => {
   if (dnd.suppressClick) return;
-  if (e.target.closest('#addToken')) { openAddToken(); return; }
   const tokEl = e.target.closest('[data-token-id]');
   if (tokEl) openTokenMenu(tokEl.dataset.tokenId);
 });
@@ -175,7 +174,6 @@ $('#btnAddCount').addEventListener('click', () => {
   $$('.cnt-name', countList).at(-1)?.focus();
 });
 
-$('#historyList').addEventListener('click', (e) => { if (e.target.closest('[data-undo]')) undo(); });
 $('#btnUndo').addEventListener('click', undo);
 $('#btnRedo').addEventListener('click', redo);
 
@@ -353,7 +351,6 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- Старт ---------- */
 renderAll();
-renderCounts();
 
 // Подсказка о «Только имена» при первом запуске
 if (!localStorage.getItem('amongus-hint-names') && S().tokens.every(t => !t.player)) {

@@ -120,14 +120,6 @@ export function setDead(tok, dead, { where, killer } = {}) {
   return dead ? `💀 ${tokenLabel(tok)}` + (where ? ` · ${where}` : '') : `❤️ ${tokenLabel(tok)} снова жив`;
 }
 
-export function swapTokens(aId, bId) {
-  const t = S().tokens;
-  const a = t.findIndex(x => x.id === aId), b = t.findIndex(x => x.id === bId);
-  if (a < 0 || b < 0) return null;
-  [t[a], t[b]] = [t[b], t[a]];
-  return `⇄ ${tokenLabel(t[b])} ↔ ${tokenLabel(t[a])}`;
-}
-
 // Строку счётчика бросили на персонажа — прикрепляем роль с таким названием (или создаём её)
 export function attachRoleFromCount(tok, countId) {
   const st = S();

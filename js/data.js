@@ -22,10 +22,10 @@ export const COLORS = [
   { key: 'cyan',   name: 'Голубой',        hex: '#38FEDC' },
   { key: 'lime',   name: 'Лаймовый',       hex: '#50EF39' },
   { key: 'maroon', name: 'Бордовый',       hex: '#6B2B3C' },
-  { key: 'rose',   name: 'Светло-розовый', hex: '#ECC0D3' },
+  { key: 'rose',   name: 'Нежно-розовый', hex: '#ECC0D3' },
   { key: 'banana', name: 'Банановый',      hex: '#FFFEBE' },
   { key: 'gray',   name: 'Серый',          hex: '#708496' },
-  { key: 'tan',    name: 'Бежевый',        hex: '#928776' },
+  { key: 'tan',    name: 'Загар',        hex: '#928776' },
   { key: 'coral',  name: 'Коралловый',     hex: '#EC7578' },
 ];
 export const COLOR_MAP = Object.fromEntries(COLORS.map(c => [c.key, c]));
@@ -61,7 +61,14 @@ export const RATINGS = {
   good: { key: 'good', title: 'Точно не он',    sub: 'положительный участник', symbol: '+', color: '#9b6dff', text: '#ffffff', chips: ['Точно не он', 'Визуальное задание', 'Подтверждён'] },
 };
 
-// Сумма = 18 = числу персонажей на новой доске (раньше было 15 ≠ 18)
+const EXCLUDED_PROFESSION_IDS = new Set(['impostor', 'influencer', 'angel', 'phantom']);
+const EXCLUDED_PROFESSION_NAMES = new Set([
+  'предатель', 'предатели', 'инфлюэнсер', 'инфлюенсер', 'инфлюентер',
+  'ангел', 'ангел-хранитель', 'ангел хранитель', 'фантом',
+]);
+export const isExcludedProfession = ({ id, name }) =>
+  EXCLUDED_PROFESSION_IDS.has(id) || EXCLUDED_PROFESSION_NAMES.has(name.trim().toLowerCase());
+
 export const DEFAULT_COUNTS = [['Члены экипажа', 13], ['Предатель', 2], ['Учёный', 1], ['Инженер', 1], ['Детектив', 1]];
 export const CUSTOM_PALETTE = ['#e76f51', '#2a9d8f', '#d4a72c', '#8338ec', '#3a86ff', '#ff006e', '#06a77d', '#5c677d'];
 
